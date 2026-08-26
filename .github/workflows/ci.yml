@@ -59,4 +59,21 @@ jobs:
         shell: bash
         run: git diff --check "$(git hash-object -t tree /dev/null)" HEAD
 
-  # 技术栈确定后，在这里新增 lint、test、build 作业，并将其设为必需检查。
+  web-review:
+    name: Static AR checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Static check
+        run: npm run check
+
+      - name: Test
+        run: npm test

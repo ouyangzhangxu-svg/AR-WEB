@@ -23,3 +23,8 @@ tmp/
 # Codex 本地运行痕迹
 .codex-log/
 work/
+
+# 产品模型属于本地评审资料，不提交公开仓库
+src/models/*
+!src/models/.gitkeep
+!src/models/README.md

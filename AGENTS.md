@@ -36,13 +36,12 @@
 4. git diff --check
 ```
 
-项目确定技术栈后，把实际命令补充到下方：
+本项目使用 Node.js 20+ 运行零依赖静态服务器与测试：
 
 ```bash
-# TODO: 替换为项目真实命令
-# <package-manager> lint
-# <package-manager> test
-# <package-manager> build
+npm run check
+npm test
+git diff --check
 ```
 
 不得声称未实际运行的检查已经通过。无法运行时，在开发记录和 PR 中说明原因、风险与人工验证方式。

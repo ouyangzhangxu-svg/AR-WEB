@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#101418" />
+    <meta name="description" content="实验室仪器组合方案的 360°/1:1 AR 评审" />
+    <title>IVD AR Review</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./vendor/model-viewer.min.js"></script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">IVD AR REVIEW</p>
+        <h1>实验室仪器组合方案评审</h1>
+      </div>
+      <label class="project-picker" for="projectSelect">
+        <span>评审模型</span>
+        <select id="projectSelect" aria-label="选择评审模型"></select>
+      </label>
+    </header>
+
+    <main class="review-layout">
+      <section class="viewer-shell" aria-labelledby="modelTitle">
+        <model-viewer
+          id="reviewModel"
+          alt="正在载入评审模型"
+          camera-controls
+          touch-action="pan-y"
+          ar
+          ar-modes="webxr scene-viewer quick-look"
+          ar-scale="fixed"
+          ar-placement="floor"
+          scale="1 1 1"
+          environment-image="neutral"
+          exposure="0.92"
+          shadow-intensity="0.85"
+          shadow-softness="0.7"
+          camera-orbit="35deg 68deg auto"
+          min-camera-orbit="auto auto 5%"
+          max-camera-orbit="auto auto 500%"
+          interaction-prompt="auto"
+        >
+          <div class="load-progress" slot="progress-bar" aria-hidden="true">
+            <span id="loadProgressBar"></span>
+          </div>
+          <button id="arButton" class="ar-button" slot="ar-button" type="button">
+            <span aria-hidden="true">▣</span>
+            进入 1:1 AR
+          </button>
+          <div id="modelError" class="model-error" slot="error" role="alert">
+            模型加载失败，请检查文件是否存在或重新连接局域网。
+          </div>
+        </model-viewer>
+
+        <div class="viewer-badges" aria-label="当前评审模式">
+          <span>360°</span>
+          <span>1:1 固定比例</span>
+          <span>静态评审</span>
+        </div>
+        <p id="viewerStatus" class="viewer-status" role="status" aria-live="polite">正在读取模型配置…</p>
+      </section>
+
+      <aside class="review-panel">
+        <div>
+          <p class="panel-label">当前方案</p>
+          <h2 id="modelTitle">正在载入…</h2>
+          <p id="modelDescription" class="model-description"></p>
+        </div>
+
+        <dl class="model-facts">
+          <div>
+            <dt>标称尺寸</dt>
+            <dd id="modelDimensions">—</dd>
+          </div>
+          <div>
+            <dt>模型单位</dt>
+            <dd>米（m）</dd>
+          </div>
+          <div>
+            <dt>AR 比例</dt>
+            <dd>1:1，禁止手势缩放</dd>
+          </div>
+        </dl>
+
+        <div class="guide-card">
+          <h3>使用方法</h3>
+          <ol>
+            <li>网页中单指旋转、双指缩放，完成 360° 外观检查。</li>
+            <li>点击“进入 1:1 AR”，缓慢移动手机扫描地面。</li>
+            <li>出现放置提示后确认位置，再围绕模型检查空间关系。</li>
+          </ol>
+        </div>
+
+        <p class="compatibility">
+          iPhone 使用 Safari + Quick Look（USDZ）；Android 优先使用 Chrome + Scene Viewer/WebXR（GLB）。
+        </p>
+      </aside>
+    </main>
+
+    <footer>
+      <span>阶段 1 · 静态模型</span>
+      <span>请在同一局域网内访问电脑 IP 地址</span>
+    </footer>
+  </body>
+</html>

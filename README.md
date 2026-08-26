@@ -1,105 +1,101 @@
-# 项目名称
+# IVD AR Web Review
 
-> 一句话说明项目解决的问题、目标用户和核心价值。
+面向实验室仪器组合方案的 Web 端静态评审程序。第一阶段基于 `<model-viewer>`，支持电脑/手机 360° 查看，以及 iPhone、Android 上的固定比例 1:1 AR 放置。
 
-这是一个面向 Codex + GitHub 协作开发的通用仓库模板。它预置了持久化智能体规则、开发记录、ADR、多智能体报告、Issue/PR 模板、CODEOWNERS 和基础 CI。
+本阶段刻意不包含账号、数据库、模型在线上传、模块编排或操作交互；模型清单由本地 JSON 配置管理，便于后续重复使用。
+
+## 功能范围
+
+- 鼠标或触控旋转、缩放模型，进行 360° 外观检查。
+- iPhone Safari 通过 Quick Look 加载 USDZ。
+- Android Chrome 通过 Scene Viewer 或 WebXR 加载 GLB。
+- `ar-scale="fixed"` 与 `scale="1 1 1"` 双重锁定，避免 AR 中误缩放。
+- 通过 `?model=<id>` 打开指定测试方案。
+- 局域网静态服务器绑定 `0.0.0.0`，手机连接同一 Wi-Fi 后可访问。
 
 ## 快速开始
 
-### 1. 复制并初始化
+### 1. 准备模型
 
-```bash
-git init -b main
-git add .
-git commit -m "chore: initialize repository governance"
-```
-
-### 2. 替换必要占位符
-
-- 将 `.github/CODEOWNERS` 中的 `@YOUR_GITHUB_USERNAME` 替换为有仓库写权限的 GitHub 用户或团队。
-- 修改本 README 的项目名称、简介和实际开发命令。
-- 在 `AGENTS.md` 中填写真实的 lint、test、build 命令。
-- 根据技术栈扩展 `.gitignore` 与 `.github/workflows/ci.yml`。
-
-### 3. 关联 GitHub
-
-使用 GitHub CLI：
-
-```bash
-gh auth login
-gh repo create <OWNER>/<REPOSITORY> --source=. --remote=origin --push --private
-```
-
-若远程仓库已存在：
-
-```bash
-git remote add origin git@github.com:<OWNER>/<REPOSITORY>.git
-git push -u origin main
-```
-
-随后按 [`docs/github-setup.md`](docs/github-setup.md) 开启分支保护、CODEOWNERS 审核和 Codex 代码审查。
-
-## 推荐开发流程
-
-```bash
-git switch main
-git pull --ff-only
-git switch -c feature/<topic>
-
-# 开发、测试、更新 docs/development-log
-
-git add <files>
-git commit -m "feat(scope): describe the change"
-git push -u origin feature/<topic>
-gh pr create --fill
-```
-
-默认采用 GitHub Flow：`main` 始终可发布，开发使用短生命周期主题分支并通过 PR 合并。只有在存在固定发布列车、独立验收环境或长期版本冻结时，才增加 `develop` 分支，并对它应用与 `main` 相同的检查。
-
-## 目录结构
+将模型放到 `src/models/`，例如：
 
 ```text
-.
-├── AGENTS.md
-├── README.md
-├── CHANGELOG.md
-├── .editorconfig
-├── .gitattributes
-├── .gitignore
-├── .github/
-│   ├── CODEOWNERS
-│   ├── pull_request_template.md
-│   ├── ISSUE_TEMPLATE/
-│   └── workflows/ci.yml
-├── docs/
-│   ├── architecture.md
-│   ├── github-setup.md
-│   ├── development-log/
-│   ├── decisions/
-│   └── agent-reports/
-├── src/
-└── tests/
+src/models/test-1-mobile.glb
+src/models/test-1-mobile.usdz
 ```
 
-## 开发命令
+模型文件会被 Git 忽略，不会提交到公开仓库。GLB 与 USDZ 必须使用相同原点、方向和真实尺寸，建模/导出单位统一为米。
 
-项目选定技术栈后替换以下示例：
+### 2. 配置方案
+
+编辑 `src/config/projects.json`。每个方案至少包括：
+
+```json
+{
+  "id": "test-1",
+  "name": "静态评审测试模型",
+  "glb": "./models/test-1-mobile.glb",
+  "usdz": "./models/test-1-mobile.usdz",
+  "unit": "m",
+  "arScale": "fixed",
+  "scale": [1, 1, 1],
+  "dimensionsM": { "width": 0.148, "depth": 0.3591, "height": 0.3734 }
+}
+```
+
+### 3. 启动
+
+需要 Node.js 20 或更高版本，无需安装 npm 依赖。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start-lan.ps1
+```
+
+默认端口为 `3001`。也可指定端口：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start-lan.ps1 -Port 3002
+```
+
+终端会同时显示电脑地址和手机局域网地址。Windows 防火墙首次提示时允许“专用网络”访问。
+
+## 手机测试
+
+1. 手机和电脑连接同一局域网 Wi-Fi。
+2. 关闭可能隔离局域网的手机 VPN/代理。
+3. 手机浏览器输入终端显示的地址，例如 `http://10.18.67.41:3001/`。
+4. 先确认 360° 模型加载完成，再点击“进入 1:1 AR”。
+
+iPhone 推荐 Safari；Android 推荐 Chrome。设备与系统是否支持 ARKit/ARCore，仍决定 AR 按钮能否真正启动。
+
+## 开发与验证
 
 ```bash
-# 安装依赖：<command>
-# 本地开发：<command>
-# 静态检查：<command>
-# 运行测试：<command>
-# 构建产物：<command>
+npm run check
+npm test
+git diff --check
 ```
 
-## 文档规则
+源代码直接从 `src/` 提供，无需打包构建。主要结构：
 
-- 架构概览：`docs/architecture.md`
-- 每次开发记录：`docs/development-log/YYYY-MM-DD-<topic>.md`
-- 架构决策：`docs/decisions/ADR-NNNN-<topic>.md`
-- 多智能体汇总：`docs/agent-reports/YYYY-MM-DD-<topic>.md`
+```text
+src/
+├── index.html
+├── app.js
+├── styles.css
+├── config/projects.json
+├── models/                 # 本地模型，Git 忽略
+└── vendor/model-viewer.min.js
+tools/serve-lan.mjs
+tests/
+```
 
-## 许可证
+## 第三方组件
 
-在公开发布前添加适合项目的 `LICENSE`，并在引入外部代码时核对许可证兼容性。
+`src/vendor/model-viewer.min.js` 来自 Google `<model-viewer>` 项目，以 BSD-3-Clause 许可证发布；详见 `THIRD_PARTY_NOTICES.md`。选择本地副本是为了降低局域网演示对外部 CDN/Google 服务的依赖。
+
+## 当前限制
+
+- 目前只评审静态模型，不支持部件选择、开门、抽屉、标注或多人同步。
+- 网页的 1:1 取决于源模型单位、导出缩放、设备平面识别与 SLAM 误差。
+- 大型组合模型需要继续控制三角面、图元、纹理尺寸和文件体积，避免移动端卡顿。

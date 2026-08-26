@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "defaultProject": "test-1",
+  "projects": [
+    {
+      "id": "test-1",
+      "name": "静态评审测试模型",
+      "description": "用于验证 iPhone 与 Android 的 360° 查看、固定比例 1:1 AR 和局域网加载。",
+      "glb": "./models/test-1-mobile.glb",
+      "usdz": "./models/test-1-mobile.usdz",
+      "unit": "m",
+      "arScale": "fixed",
+      "scale": [1, 1, 1],
+      "dimensionsM": {
+        "width": 0.148,
+        "depth": 0.3591,
+        "height": 0.3734
+      }
+    }
+  ]
+}
