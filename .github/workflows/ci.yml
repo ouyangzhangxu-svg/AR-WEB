@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-hygiene:
+    name: Repository hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify required repository files
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(
+            AGENTS.md
+            README.md
+            CHANGELOG.md
+            .gitattributes
+            .github/CODEOWNERS
+            .github/pull_request_template.md
+            .github/ISSUE_TEMPLATE/bug_report.yml
+            .github/ISSUE_TEMPLATE/feature_request.yml
+            docs/architecture.md
+            docs/development-log/TEMPLATE.md
+            docs/decisions/ADR-0000-template.md
+            docs/agent-reports/TEMPLATE.md
+          )
+          for path in "${required[@]}"; do
+            test -s "$path" || { echo "Missing or empty required file: $path"; exit 1; }
+          done
+
+      - name: Reject unresolved merge conflict markers
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git grep -n -E '^(<<<<<<<|=======|>>>>>>>)' -- ':!*.lock'; then
+            echo "Unresolved merge conflict marker found."
+            exit 1
+          fi
+
+      - name: Check whitespace errors
+        shell: bash
+        run: git diff --check "$(git hash-object -t tree /dev/null)" HEAD
+
+  # 技术栈确定后，在这里新增 lint、test、build 作业，并将其设为必需检查。

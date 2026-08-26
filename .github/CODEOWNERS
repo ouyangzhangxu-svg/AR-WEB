@@ -1,0 +1,9 @@
+# 默认所有者为模板维护者；组织项目可替换为具有写权限的团队。
+# 最后一条匹配规则优先；更具体的规则应放在后面。
+
+* @ouyangzhangxu-svg
+/src/ @ouyangzhangxu-svg
+/tests/ @ouyangzhangxu-svg
+/docs/ @ouyangzhangxu-svg
+/.github/ @ouyangzhangxu-svg
+/AGENTS.md @ouyangzhangxu-svg
