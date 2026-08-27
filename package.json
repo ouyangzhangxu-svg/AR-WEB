@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node tools/serve-lan.mjs",
-    "check": "node --check src/app.js && node --check src/material-review.js && node --check tools/serve-lan.mjs && node --check tests/project-config.test.mjs && node --check tests/static-contract.test.mjs && node --check tests/material-review.test.mjs",
+    "check": "node --check src/app.js && node --check src/material-review.js && node --check tools/model-catalog.mjs && node --check tools/serve-lan.mjs && node --check tests/model-catalog.test.mjs && node --check tests/static-contract.test.mjs && node --check tests/material-review.test.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "engines": {

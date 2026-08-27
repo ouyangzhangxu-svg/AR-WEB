@@ -18,6 +18,8 @@ test("运行时代码再次锁定 1:1 配置", () => {
   assert.match(app, /setAttribute\("ar-scale", "fixed"\)/);
   assert.match(app, /setAttribute\("scale", "1 1 1"\)/);
   assert.match(app, /setAttribute\("ios-src", project\.usdz\)/);
+  assert.match(app, /viewer\.getDimensions\(\)/);
+  assert.match(app, /GLB自动测量/);
 });
 
 test("页面提供临时材质区域选择、新增和还原控件", () => {
@@ -42,4 +44,6 @@ test("局域网服务器绑定所有网卡并提供 AR 文件 MIME", () => {
   assert.match(server, /const HOST = "0\.0\.0\.0"/);
   assert.match(server, /"\.glb": "model\/gltf-binary"/);
   assert.match(server, /"\.usdz": "model\/vnd\.usdz\+zip"/);
+  assert.match(server, /pathname === "\/api\/models"/);
+  assert.match(server, /scanModelsDirectory\(MODELS_DIRECTORY\)/);
 });

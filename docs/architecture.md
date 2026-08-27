@@ -8,9 +8,10 @@
 
 ```mermaid
 flowchart LR
-  Config[projects.json] --> Web[静态评审网页]
+  Models[src/models目录] --> Scanner[模型目录扫描接口]
+  Scanner --> Web[静态评审网页]
   GLB[GLB 模型] --> Web
-  USDZ[USDZ 模型] --> Web
+  USDZ[同名USDZ] --> Web
   Web --> Desktop[电脑 360° 查看]
   Web --> Android[Android Scene Viewer / WebXR]
   Web --> iPhone[iPhone Quick Look]
@@ -23,20 +24,23 @@ flowchart LR
 | 组件 | 职责 | 输入 | 输出 |
 | --- | --- | --- | --- |
 | `src/index.html` | 评审页面结构与 `<model-viewer>` AR 参数 | 页面访问 | 移动端/桌面 UI |
-| `src/app.js` | 读取配置、切换模型、报告加载与 AR 状态 | `projects.json` | `<model-viewer>` 属性 |
+| `src/app.js` | 读取自动清单、切换模型、自动测量尺寸、报告加载与 AR 状态 | `/api/models` | `<model-viewer>` 属性 |
 | `src/material-review.js` | 基于原材质创建会话级变体、转换颜色并执行还原 | GLB活动材质 | 临时评审材质 |
-| `src/config/projects.json` | 保存可重复使用的评审模型元数据 | 人工维护 | 模型清单与尺寸 |
+| `src/config/projects.json` | 旧式静态托管的后备清单 | 人工维护 | 后备模型清单 |
 | `src/models/` | 保存本机机密 GLB/USDZ | Rhino/Blender 导出 | 评审资产 |
-| `tools/serve-lan.mjs` | 提供正确 MIME 与局域网访问 | HTTP 请求 | 静态文件响应 |
+| `tools/model-catalog.mjs` | 扫描 GLB 并按同名文件配对 USDZ | `src/models/` | 动态模型清单 |
+| `tools/serve-lan.mjs` | 提供动态清单、正确 MIME 与局域网访问 | HTTP 请求 | JSON/静态文件响应 |
 
 ## 数据与接口
 
-- 唯一公共配置接口是 `projects.json`，`schemaVersion` 当前为 `1`。
+- 本机模型清单接口为 `/api/models`，`schemaVersion` 为 `2`；每次请求实时扫描目录。
+- 网页仅在扫描接口不可用时回退读取 `projects.json`。
 - 模型单位必须为米，`scale` 必须为 `[1, 1, 1]`，`arScale` 必须为 `fixed`。
 - URL 参数 `?model=<id>` 选择项目；无效 ID 回退到 `defaultProject`。
 - 产品模型只存在于本机 `src/models/`，由 `.gitignore` 排除。
 - 临时材质使用统一的 `IVD_REVIEW_SESSION` 变体，仅保存在浏览器内存；不写回源资产。
 - 网页不读取Rhino图层树；材质区域由GLB中活动材质的索引和名称定义。
+- GLB加载后通过 `<model-viewer>.getDimensions()` 取得场景包围盒；按 glTF 的 Y 轴向上规则显示为 X宽 × Z深 × Y高。
 
 ## 质量属性
 
@@ -44,7 +48,7 @@ flowchart LR
 - 可用性：`model-viewer` 使用本地副本，不依赖演示时访问 CDN。
 - 性能：移动端模型需单独优化；当前测试资产约 7.6 MB GLB。
 - 兼容性：iOS 走 USDZ/Quick Look，Android 走 GLB/Scene Viewer 或 WebXR。
-- 可测试性：Node 内置测试验证配置、1:1 AR 契约和服务器 MIME。
+- 可测试性：Node 内置测试验证目录发现/配对、1:1 AR 契约、自动尺寸调用和服务器 MIME。
 
 ## 部署与回滚
 

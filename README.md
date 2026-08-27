@@ -2,7 +2,7 @@
 
 面向实验室仪器组合方案的 Web 端静态评审程序。第一阶段基于 `<model-viewer>`，支持电脑/手机 360° 查看，以及 iPhone、Android 上的固定比例 1:1 AR 放置。
 
-本阶段刻意不包含账号、数据库、模型在线上传、模块编排或操作交互；模型清单由本地 JSON 配置管理，便于后续重复使用。
+本阶段刻意不包含账号、数据库、模型在线上传、模块编排或操作交互；模型清单由本机服务自动扫描生成，便于后续重复使用。
 
 ## 功能范围
 
@@ -11,6 +11,8 @@
 - Android Chrome 通过 Scene Viewer 或 WebXR 加载 GLB。
 - `ar-scale="fixed"` 与 `scale="1 1 1"` 双重锁定，避免 AR 中误缩放。
 - 通过 `?model=<id>` 打开指定测试方案。
+- 自动扫描 `src/models/`，刷新页面即可切换新模型，无需编辑 JSON 或重新生成网页。
+- GLB 加载完成后自动读取三维包围盒，显示宽、深、高尺寸。
 - 局域网静态服务器绑定 `0.0.0.0`，手机连接同一 Wi-Fi 后可访问。
 - 按GLB材质区域复制临时评审材质，调整颜色、粗糙度和金属度，并一键还原。
 
@@ -32,33 +34,20 @@
 
 ### 1. 准备模型
 
-将模型放到 `src/models/`，例如：
+将同名的 GLB 和 USDZ 放到 `src/models/`，例如：
 
 ```text
-src/models/test-1-mobile.glb
-src/models/test-1-mobile.usdz
+src/models/分子POCT方案.glb
+src/models/分子POCT方案.usdz
 ```
 
-模型文件会被 Git 忽略，不会提交到公开仓库。GLB 与 USDZ 必须使用相同原点、方向和真实尺寸，建模/导出单位统一为米。
+模型文件会被 Git 忽略，不会提交到公开仓库。文件名会直接作为模型下拉框中的名称；GLB 与 USDZ 必须使用相同文件名、原点、方向和真实尺寸，建模/导出单位统一为米。
 
-### 2. 配置方案
+只提供 GLB 时仍可进行电脑/手机 360° 查看和 Android AR，但不能进入 iPhone Quick Look。复制文件后刷新网页，服务器会实时重新扫描目录，不需要重启，也不需要通过 AI 生成场景。
 
-编辑 `src/config/projects.json`。每个方案至少包括：
+`src/config/projects.json` 仅作为不支持扫描接口的旧式静态托管后备配置，本机局域网运行时无需编辑。
 
-```json
-{
-  "id": "test-1",
-  "name": "静态评审测试模型",
-  "glb": "./models/test-1-mobile.glb",
-  "usdz": "./models/test-1-mobile.usdz",
-  "unit": "m",
-  "arScale": "fixed",
-  "scale": [1, 1, 1],
-  "dimensionsM": { "width": 0.148, "depth": 0.3591, "height": 0.3734 }
-}
-```
-
-### 3. 启动
+### 2. 启动
 
 需要 Node.js 20 或更高版本，无需安装 npm 依赖。
 
@@ -98,9 +87,10 @@ src/
 ├── index.html
 ├── app.js
 ├── styles.css
-├── config/projects.json
+├── config/projects.json    # 仅作旧式静态托管后备
 ├── models/                 # 本地模型，Git 忽略
 └── vendor/model-viewer.min.js
+tools/model-catalog.mjs     # 自动发现同名 GLB/USDZ
 tools/serve-lan.mjs
 tests/
 ```
@@ -114,4 +104,5 @@ tests/
 - 目前只评审静态模型，不支持部件选择、开门、抽屉、标注或多人同步。
 - 材质面板按GLB材质区域工作，不能恢复Rhino中未导出的图层层级。
 - 网页的 1:1 取决于源模型单位、导出缩放、设备平面识别与 SLAM 误差。
+- 自动尺寸是 GLB 场景包围盒结果，不等同于 Rhino 标注尺寸；隐藏在 GLB 中但仍参与场景的几何也可能被计算。
 - 大型组合模型需要继续控制三角面、图元、纹理尺寸和文件体积，避免移动端卡顿。

@@ -1,6 +1,7 @@
 import { MaterialReviewSession } from "./material-review.js";
 
-const CONFIG_URL = "./config/projects.json";
+const CATALOG_URL = "./api/models";
+const LEGACY_CONFIG_URL = "./config/projects.json";
 
 const viewer = document.querySelector("#reviewModel");
 const projectSelect = document.querySelector("#projectSelect");
@@ -57,11 +58,24 @@ function validateConfig(value) {
   return value;
 }
 
-function formatDimensions(value) {
-  if (!value) return "未标注";
+function formatConfiguredDimensions(value) {
+  if (!value) return "模型加载后自动测量…";
   const { width, depth, height } = value;
-  if (![width, depth, height].every(Number.isFinite)) return "未标注";
+  if (![width, depth, height].every(Number.isFinite)) return "模型加载后自动测量…";
   return `${width} × ${depth} × ${height} m（宽 × 深 × 高）`;
+}
+
+function formatLength(value) {
+  const fractionDigits = value >= 10 ? 2 : value >= 1 ? 3 : 4;
+  return Number(value.toFixed(fractionDigits)).toString();
+}
+
+function measuredDimensionsLabel(value) {
+  const { x, y, z } = value || {};
+  if (![x, y, z].every((item) => Number.isFinite(item) && item > 0)) {
+    throw new Error("模型没有可用的三维包围盒");
+  }
+  return `${formatLength(x)} × ${formatLength(z)} × ${formatLength(y)} m（宽 × 深 × 高，GLB自动测量）`;
 }
 
 function selectProjectId() {
@@ -100,7 +114,7 @@ function applyProject(projectId) {
   projectSelect.value = project.id;
   title.textContent = project.name;
   description.textContent = project.description || "静态外观与空间尺度评审";
-  dimensions.textContent = formatDimensions(project.dimensionsM);
+  dimensions.textContent = formatConfiguredDimensions(project.dimensionsM);
   document.title = `${project.name} · IVD AR Review`;
 
   viewer.alt = `${project.name} 三维评审模型`;
@@ -221,6 +235,12 @@ viewer.addEventListener("progress", (event) => {
 viewer.addEventListener("load", () => {
   progressBar.style.transform = "scaleX(1)";
   setStatus("模型已就绪：可旋转查看，或进入 1:1 AR。", "ready");
+  try {
+    dimensions.textContent = measuredDimensionsLabel(viewer.getDimensions());
+  } catch (error) {
+    dimensions.textContent = "自动测量失败";
+    console.error(error);
+  }
   initializeMaterialPanel();
 });
 
@@ -297,8 +317,11 @@ window.addEventListener("offline", () => {
 
 async function initialize() {
   try {
-    const response = await fetch(CONFIG_URL, { cache: "no-store" });
-    if (!response.ok) throw new Error(`配置请求失败：${response.status}`);
+    let response = await fetch(CATALOG_URL, { cache: "no-store" });
+    if (!response.ok) {
+      response = await fetch(LEGACY_CONFIG_URL, { cache: "no-store" });
+    }
+    if (!response.ok) throw new Error(`模型清单请求失败：${response.status}`);
     config = validateConfig(await response.json());
     populateProjectSelect();
     applyProject(selectProjectId());
