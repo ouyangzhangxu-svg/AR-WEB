@@ -20,6 +20,24 @@ test("运行时代码再次锁定 1:1 配置", () => {
   assert.match(app, /setAttribute\("ios-src", project\.usdz\)/);
 });
 
+test("页面提供临时材质区域选择、新增和还原控件", () => {
+  for (const id of [
+    "materialRegionSelect",
+    "reviewMaterialName",
+    "createReviewMaterial",
+    "materialColor",
+    "materialRoughness",
+    "materialMetallic",
+    "restoreMaterial",
+    "restoreAllMaterials",
+  ]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.match(app, /new MaterialReviewSession\(viewer\)/);
+  assert.match(app, /createReviewMaterial\(/);
+  assert.match(app, /restoreAll\(\)/);
+});
+
 test("局域网服务器绑定所有网卡并提供 AR 文件 MIME", () => {
   assert.match(server, /const HOST = "0\.0\.0\.0"/);
   assert.match(server, /"\.glb": "model\/gltf-binary"/);

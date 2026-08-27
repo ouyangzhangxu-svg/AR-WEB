@@ -1,3 +1,5 @@
+import { MaterialReviewSession } from "./material-review.js";
+
 const CONFIG_URL = "./config/projects.json";
 
 const viewer = document.querySelector("#reviewModel");
@@ -8,11 +10,34 @@ const dimensions = document.querySelector("#modelDimensions");
 const status = document.querySelector("#viewerStatus");
 const progressBar = document.querySelector("#loadProgressBar");
 
+const materialRegionSelect = document.querySelector("#materialRegionSelect");
+const materialCount = document.querySelector("#materialCount");
+const materialSourceName = document.querySelector("#materialSourceName");
+const reviewMaterialName = document.querySelector("#reviewMaterialName");
+const createReviewMaterialButton = document.querySelector("#createReviewMaterial");
+const materialControls = document.querySelector("#materialControls");
+const materialColor = document.querySelector("#materialColor");
+const materialColorValue = document.querySelector("#materialColorValue");
+const materialRoughness = document.querySelector("#materialRoughness");
+const materialRoughnessValue = document.querySelector("#materialRoughnessValue");
+const materialMetallic = document.querySelector("#materialMetallic");
+const materialMetallicValue = document.querySelector("#materialMetallicValue");
+const textureWarning = document.querySelector("#textureWarning");
+const restoreMaterialButton = document.querySelector("#restoreMaterial");
+const restoreAllMaterialsButton = document.querySelector("#restoreAllMaterials");
+const materialReviewStatus = document.querySelector("#materialReviewStatus");
+
 let config;
+let materialReviewSession;
 
 function setStatus(message, state = "loading") {
   status.textContent = message;
   status.dataset.state = state;
+}
+
+function setMaterialStatus(message, state = "idle") {
+  materialReviewStatus.textContent = message;
+  materialReviewStatus.dataset.state = state;
 }
 
 function validateConfig(value) {
@@ -51,10 +76,27 @@ function updateUrl(projectId) {
   window.history.replaceState({}, "", url);
 }
 
+function resetMaterialPanel() {
+  materialReviewSession = null;
+  materialRegionSelect.disabled = true;
+  materialRegionSelect.replaceChildren(new Option("模型载入后显示", ""));
+  materialCount.textContent = "0 个区域";
+  materialSourceName.textContent = "—";
+  reviewMaterialName.value = "";
+  reviewMaterialName.disabled = true;
+  createReviewMaterialButton.disabled = true;
+  materialControls.disabled = true;
+  restoreMaterialButton.disabled = true;
+  restoreAllMaterialsButton.disabled = true;
+  textureWarning.hidden = true;
+  setMaterialStatus("调整仅在当前网页会话生效，不会写回Rhino或模型文件。");
+}
+
 function applyProject(projectId) {
   const project = config.projects.find((item) => item.id === projectId);
   if (!project) return;
 
+  resetMaterialPanel();
   projectSelect.value = project.id;
   title.textContent = project.name;
   description.textContent = project.description || "静态外观与空间尺度评审";
@@ -88,6 +130,88 @@ function populateProjectSelect() {
   );
 }
 
+function materialLabel(material) {
+  return material.name?.trim() || `未命名材质 #${material.index}`;
+}
+
+function selectedMaterialIndex() {
+  return Number(materialRegionSelect.value);
+}
+
+function suggestedReviewName(material) {
+  return `${materialLabel(material)}_Review_01`;
+}
+
+function syncMaterialControls() {
+  if (!materialReviewSession) return;
+
+  const index = selectedMaterialIndex();
+  const original = materialReviewSession.getOriginal(index);
+  const state = materialReviewSession.getDisplayState(index);
+  if (!original || !state) return;
+
+  materialSourceName.textContent = materialLabel(original);
+  materialColor.value = state.colorHex;
+  materialColorValue.value = state.colorHex.toUpperCase();
+  materialRoughness.value = state.roughnessFactor;
+  materialRoughnessValue.value = Number(state.roughnessFactor).toFixed(2);
+  materialMetallic.value = state.metallicFactor;
+  materialMetallicValue.value = Number(state.metallicFactor).toFixed(2);
+  textureWarning.hidden = !state.hasBaseColorTexture;
+
+  if (state.isReviewMaterial) {
+    reviewMaterialName.value = state.material.name || suggestedReviewName(original);
+    reviewMaterialName.disabled = true;
+    createReviewMaterialButton.disabled = true;
+    createReviewMaterialButton.textContent = "已新增临时材质";
+    materialControls.disabled = false;
+    restoreMaterialButton.disabled = false;
+  } else {
+    reviewMaterialName.value = suggestedReviewName(original);
+    reviewMaterialName.disabled = false;
+    createReviewMaterialButton.disabled = false;
+    createReviewMaterialButton.textContent = "基于原材质新增";
+    materialControls.disabled = true;
+    restoreMaterialButton.disabled = true;
+  }
+
+  restoreAllMaterialsButton.disabled = materialReviewSession.reviewMaterials.size === 0;
+}
+
+function initializeMaterialPanel() {
+  materialReviewSession = new MaterialReviewSession(viewer);
+  const materials = materialReviewSession.initialize();
+
+  if (materials.length === 0) {
+    resetMaterialPanel();
+    setMaterialStatus("当前模型没有可调整的活动材质区域。", "error");
+    return;
+  }
+
+  materialRegionSelect.replaceChildren(
+    ...materials.map((material) => {
+      const option = document.createElement("option");
+      option.value = material.index;
+      option.textContent = materialLabel(material);
+      return option;
+    }),
+  );
+  materialRegionSelect.disabled = false;
+  materialCount.textContent = `${materials.length} 个区域`;
+  setMaterialStatus("选择区域并基于原材质新增；所有调整只保存在当前网页会话。", "ready");
+  syncMaterialControls();
+}
+
+function updateReviewMaterial(update) {
+  if (!materialReviewSession) return;
+  try {
+    update(selectedMaterialIndex());
+    setMaterialStatus("临时材质已更新；刷新页面或点击还原即可清除。", "ready");
+  } catch (error) {
+    setMaterialStatus(error.message, "error");
+  }
+}
+
 viewer.addEventListener("progress", (event) => {
   const progress = Math.max(0, Math.min(1, event.detail.totalProgress || 0));
   progressBar.style.transform = `scaleX(${progress})`;
@@ -97,10 +221,12 @@ viewer.addEventListener("progress", (event) => {
 viewer.addEventListener("load", () => {
   progressBar.style.transform = "scaleX(1)";
   setStatus("模型已就绪：可旋转查看，或进入 1:1 AR。", "ready");
+  initializeMaterialPanel();
 });
 
 viewer.addEventListener("error", () => {
   setStatus("模型加载失败，请检查 models 目录及局域网连接。", "error");
+  resetMaterialPanel();
 });
 
 viewer.addEventListener("ar-status", (event) => {
@@ -115,6 +241,55 @@ viewer.addEventListener("ar-status", (event) => {
 });
 
 projectSelect.addEventListener("change", () => applyProject(projectSelect.value));
+
+materialRegionSelect.addEventListener("change", () => {
+  syncMaterialControls();
+  setMaterialStatus("已切换材质区域。", "ready");
+});
+
+createReviewMaterialButton.addEventListener("click", () => {
+  try {
+    materialReviewSession.createReviewMaterial(
+      selectedMaterialIndex(),
+      reviewMaterialName.value,
+    );
+    syncMaterialControls();
+    setMaterialStatus("已从原材质复制临时材质，现在可以调整参数。", "ready");
+  } catch (error) {
+    setMaterialStatus(error.message, "error");
+  }
+});
+
+materialColor.addEventListener("input", () => {
+  materialColorValue.value = materialColor.value.toUpperCase();
+  updateReviewMaterial((index) => materialReviewSession.setColor(index, materialColor.value));
+});
+
+materialRoughness.addEventListener("input", () => {
+  materialRoughnessValue.value = Number(materialRoughness.value).toFixed(2);
+  updateReviewMaterial((index) =>
+    materialReviewSession.setRoughness(index, materialRoughness.value),
+  );
+});
+
+materialMetallic.addEventListener("input", () => {
+  materialMetallicValue.value = Number(materialMetallic.value).toFixed(2);
+  updateReviewMaterial((index) =>
+    materialReviewSession.setMetallic(index, materialMetallic.value),
+  );
+});
+
+restoreMaterialButton.addEventListener("click", () => {
+  if (!materialReviewSession?.restoreMaterial(selectedMaterialIndex())) return;
+  syncMaterialControls();
+  setMaterialStatus("当前区域已恢复原始颜色、粗糙度和金属度。", "ready");
+});
+
+restoreAllMaterialsButton.addEventListener("click", () => {
+  materialReviewSession?.restoreAll();
+  syncMaterialControls();
+  setMaterialStatus("全部区域已切回模型默认材质。", "ready");
+});
 
 window.addEventListener("offline", () => {
   setStatus("网络已断开；已加载内容仍可查看，AR 重新载入可能失败。", "error");

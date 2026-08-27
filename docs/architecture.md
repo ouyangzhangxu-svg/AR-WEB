@@ -24,6 +24,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | `src/index.html` | 评审页面结构与 `<model-viewer>` AR 参数 | 页面访问 | 移动端/桌面 UI |
 | `src/app.js` | 读取配置、切换模型、报告加载与 AR 状态 | `projects.json` | `<model-viewer>` 属性 |
+| `src/material-review.js` | 基于原材质创建会话级变体、转换颜色并执行还原 | GLB活动材质 | 临时评审材质 |
 | `src/config/projects.json` | 保存可重复使用的评审模型元数据 | 人工维护 | 模型清单与尺寸 |
 | `src/models/` | 保存本机机密 GLB/USDZ | Rhino/Blender 导出 | 评审资产 |
 | `tools/serve-lan.mjs` | 提供正确 MIME 与局域网访问 | HTTP 请求 | 静态文件响应 |
@@ -34,6 +35,8 @@ flowchart LR
 - 模型单位必须为米，`scale` 必须为 `[1, 1, 1]`，`arScale` 必须为 `fixed`。
 - URL 参数 `?model=<id>` 选择项目；无效 ID 回退到 `defaultProject`。
 - 产品模型只存在于本机 `src/models/`，由 `.gitignore` 排除。
+- 临时材质使用统一的 `IVD_REVIEW_SESSION` 变体，仅保存在浏览器内存；不写回源资产。
+- 网页不读取Rhino图层树；材质区域由GLB中活动材质的索引和名称定义。
 
 ## 质量属性
 
